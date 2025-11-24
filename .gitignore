@@ -1,0 +1,220 @@
+# ==========================================
+# VITALBOT - .gitignore COMPLETO
+# ==========================================
+
+# ==========================================
+# ENTORNO VIRTUAL Y DEPENDENCIAS
+# ==========================================
+venv/
+env/
+ENV/
+.venv
+pip-log.txt
+pip-delete-this-directory.txt
+*.egg-info/
+dist/
+build/
+*.egg
+
+# ==========================================
+# VARIABLES DE ENTORNO Y SECRETOS
+# ==========================================
+.env
+.env.local
+.env.*.local
+.env.development
+.env.production
+*.pem
+*.key
+*.p12
+*.pfx
+secrets.yaml
+
+# ==========================================
+# IDE Y EDITORES
+# ==========================================
+.vscode/
+.vscode
+*.code-workspace
+.idea/
+.idea
+*.swp
+*.swo
+*~
+.project
+.pydevproject
+.settings/
+*.sublime-project
+*.sublime-workspace
+
+# ==========================================
+# PYTHON - CACHE Y COMPILACIÓN
+# ==========================================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+pip-wheel-metadata/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# ==========================================
+# TESTING Y COBERTURA
+# ==========================================
+.tox/
+.coverage
+.coverage.*
+.cache
+nosetests.xml
+coverage.xml
+*.cover
+*.py,cover
+.hypothesis/
+.pytest_cache/
+htmlcov/
+
+# ==========================================
+# SISTEMA OPERATIVO
+# ==========================================
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+*.lnk
+
+# Linux
+.directory
+
+# ==========================================
+# STREAMLIT ESPECÍFICO
+# ==========================================
+.streamlit/
+streamlit_cache/
+.streamlit/secrets.toml
+.streamlit/config.toml
+
+# ==========================================
+# DATOS Y LOGS
+# ==========================================
+*.log
+logs/
+*.sqlite
+*.db
+*.sqlite3
+data/
+temp/
+tmp/
+uploads/
+downloads/
+
+# ==========================================
+# ARCHIVOS GENERADOS
+# ==========================================
+*.csv
+*.xlsx
+*.xls
+export_*.json
+langsmith_export_*.json
+*.pdf
+*.zip
+*.tar.gz
+
+# ==========================================
+# JUPYTER NOTEBOOK
+# ==========================================
+.ipynb_checkpoints
+*.ipynb_checkpoints
+*.ipynb
+
+# ==========================================
+# IDE ESPECÍFICOS
+# ==========================================
+# PyCharm
+.idea/
+*.iml
+*.iws
+
+# VS Code
+.vscode/
+*.code-workspace
+
+# Sublime
+*.sublime-project
+*.sublime-workspace
+
+# Vim
+.vim
+*.swp
+*.swo
+
+# ==========================================
+# DIRECTORIOS GRANDES Y NO NECESARIOS
+# ==========================================
+node_modules/
+bower_components/
+.sass-cache/
+typings/
+
+# ==========================================
+# ARCHIVOS TEMPORALES
+# ==========================================
+*.tmp
+*.bak
+*.backup
+*~
+.#*
+#*#
+
+# ==========================================
+# ARCHIVOS DEL SISTEMA DE VERSIONADO
+# ==========================================
+.git/
+.hg/
+.svn/
+*.orig
+
+# ==========================================
+# CONFIGURACIÓN LOCAL Y PERSONAL
+# ==========================================
+.DS_Store
+.vscode/settings.json
+.vscode/launch.json
+.env.local
+config.local.py
+
+# ==========================================
+# CHROMA DB Y EMBEDDINGS (Opcional - comentar si quieres guardarlos)
+# ==========================================
+# chroma_data/
+# .chroma/
+
+# ==========================================
+# ARCHIVOS A NO IGNORAR - EXPLÍCITAMENTE INCLUIDOS
+# ==========================================
+# !.gitkeep
+# !.env.example
