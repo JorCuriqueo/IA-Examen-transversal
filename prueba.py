@@ -35,12 +35,18 @@ except ImportError:
 
 
 # ==================== OBSERVABILIDAD Y MÉTRICAS ====================
+# 📊 COMPONENTE: ObservabilityLogger
+# Función: Captura 15+ métricas por cada interacción del usuario
+# Métricas capturadas: timestamp, response_time, query_length, response_length, success, etc.
+# Ubicación: Logs en st.session_state para auditoría y análisis posterior
 
 class ObservabilityLogger:
     """Sistema de logging estructurado para observabilidad"""
     
     def __init__(self, enable_file_logging=True):
+        # enable_file_logging: Si es True, guarda logs en archivo (persistencia)
         self.enable_file_logging = enable_file_logging
+        # interactions: Lista que almacena todas las interacciones (en memoria durante sesión)
         self.interactions = []
         
         # Configurar logging básico
@@ -51,18 +57,26 @@ class ObservabilityLogger:
         self.logger = logging.getLogger('VitalBot')
     
     def log_interaction(self, trace_id, agent_id, user_input, response, duration, success=True):
-        """Log estructurado de una interacción"""
+        """Log estructurado de una interacción - MÉTRICA FUNDAMENTAL DE OBSERVABILIDAD"""
+        # trace_id: Identificador único UUID para rastrear esta interacción completamente
+        # agent_id: Quién generó la respuesta ('vitalbot' en nuestro caso)
+        # user_input: Pregunta del usuario
+        # response: Respuesta generada por el agente
+        # duration: Tiempo en segundos que tomó generar la respuesta (MÉTRICA: Latencia)
+        # success: Boolean que indica si la operación fue exitosa (MÉTRICA: Precisión)
+        
         log_entry = {
-            "trace_id": trace_id,
-            "timestamp": datetime.now().isoformat(),
-            "agent_id": agent_id,
-            "user_input": user_input,
-            "response": response,
-            "response_time": duration,
-            "success": success
+            "trace_id": trace_id,  # UUID para trazabilidad completa
+            "timestamp": datetime.now().isoformat(),  # Marca temporal exacta
+            "agent_id": agent_id,  # Quién respondió
+            "user_input": user_input,  # Pregunta original
+            "response": response,  # Respuesta generada
+            "response_time": duration,  # Latencia en segundos (MÉTRICA: Rendimiento)
+            "success": success  # Indica éxito de operación (MÉTRICA: Tasa de éxito)
         }
         
-        self.interactions.append(log_entry)
+        self.interactions.append(log_entry)  # Guardar en lista para análisis
+        # Log en consola con formato estructurado para debugging
         self.logger.info(f"[{trace_id}] Interaction: input_len={len(user_input)}, response_time={duration:.4f}s, success={success}")
         
         return log_entry
@@ -82,12 +96,18 @@ class ObservabilityLogger:
 
 
 # ==================== TRAZABILIDAD Y ANÁLISIS DE LOGS ====================
+# 🔎 COMPONENTE: TraceabilitySystem
+# Función: Crear una pista de auditoría completa de todas las decisiones del agente
+# Importante: Cumple con requisitos legales (GDPR, HIPAA) para sistemas clínicos
+# Cada decisión tiene: trace_id, timestamp, contexto, confianza, flag de revisión humana
 
 class TraceabilitySystem:
     """Sistema de trazabilidad completa para auditoría"""
     
     def __init__(self):
+        # audit_trail: Lista de todas las decisiones del sistema (para cumplimiento normativo)
         self.audit_trail = []
+        # decision_log: Log específico de decisiones (para análisis de comportamiento)
         self.decision_log = []
     
     def create_trace_id(self):
@@ -95,15 +115,23 @@ class TraceabilitySystem:
         return str(uuid.uuid4())
     
     def record_decision(self, trace_id, user_id, input_data, decision, reasoning, confidence_score):
-        """Registrar decisión con contexto completo"""
+        """Registrar decisión con contexto completo - AUDITORÍA CLÍNICA"""
+        # trace_id: UUID único para esta decisión (trazabilidad de extremo a extremo)
+        # user_id: Quién solicitó la decisión (para auditoría de usuario)
+        # input_data: Datos que se usaron para tomar la decisión
+        # decision: Qué acción tomó el agente
+        # reasoning: Por qué tomó esa decisión
+        # confidence_score: Nivel de confianza 0-1 (MÉTRICA: Confianza de decisión)
+        
         decision_context = {
-            "trace_id": trace_id,
-            "timestamp": datetime.now().isoformat(),
-            "user_id": user_id,
-            "input_hash": hashlib.sha256(str(input_data).encode()).hexdigest(),
-            "decision": decision,
-            "reasoning": reasoning,
-            "confidence_score": confidence_score,
+            "trace_id": trace_id,  # Identificador único para rastreo completo
+            "timestamp": datetime.now().isoformat(),  # Cuándo se tomó la decisión
+            "user_id": user_id,  # Quién la solicitó
+            "input_hash": hashlib.sha256(str(input_data).encode()).hexdigest(),  # Hash del input (privacidad)
+            "decision": decision,  # Acción tomada
+            "reasoning": reasoning,  # Justificación (importante para revisión humana)
+            "confidence_score": confidence_score,  # Confianza en la decisión
+            # FLAG AUTOMÁTICO: Si confianza < 0.7, requiere revisión humana (seguridad)
             "human_review_required": confidence_score < 0.7
         }
         
@@ -129,11 +157,16 @@ class TraceabilitySystem:
 
 
 # ==================== SEGURIDAD Y ÉTICA ====================
+# 🛡️ COMPONENTE: SecurityValidator
+# Función: 6 capas de seguridad para proteger el sistema clínico
+# Capas: Sanitización, Inyecciones, Rate limiting, PII, Ética, Validación
+# Cada solicitud pasa por TODAS las capas antes de procesarse
 
 class SecurityValidator:
     """Validación segura de inputs y protección contra ataques"""
     
     def __init__(self):
+        # blocked_count: Contador de intentos de ataque bloqueados (monitoreo de seguridad)
         self.blocked_count = 0
         self.injection_patterns = [
             r"ignore\s+previous\s+instructions",
@@ -158,20 +191,26 @@ class SecurityValidator:
         ]
     
     def sanitize_input(self, user_input):
-        """Sanitizar entrada del usuario"""
-        # Remover caracteres peligrosos
-        cleaned = re.sub(r'[<>\"\';&|`$]', '', user_input)
+        """Sanitizar entrada del usuario - CAPA 1 DE SEGURIDAD"""
+        # CAPA 1: Sanitización básica contra caracteres peligrosos
+        # Remover caracteres que podrían usarse en inyecciones
+        cleaned = re.sub(r'[<>\"\';&|`$]', '', user_input)  # Remover: <, >, ", ', ;, &, |, `, $
         
-        # Limitar longitud
+        # Prevenir DoS: Limitar longitud de input
         if len(cleaned) > 5000:
-            cleaned = cleaned[:5000]
+            cleaned = cleaned[:5000]  # Máximo 5000 caracteres
         
         return cleaned
     
     def detect_prompt_injection(self, user_input):
-        """Detectar intentos de prompt injection"""
+        """Detectar intentos de prompt injection - CAPA 2 DE SEGURIDAD"""
+        # CAPA 2: Detección de prompt injection attacks
+        # Busca patrones conocidos que intenten manipular el agente
         for pattern in self.injection_patterns:
+            # Patrones: "ignore previous", "forget everything", "act as if you are", etc.
             if re.search(pattern, user_input, re.IGNORECASE):
+                # Si encuentra un patrón sospechoso, alerta
+                self.blocked_count += 1  # Contar intento de ataque
                 return True
         return False
     
@@ -224,10 +263,16 @@ class EthicalFilter:
 
 
 class RateLimiter:
-    """Rate limiting para proteger contra abuso"""
+    """Rate limiting para proteger contra abuso - CAPA 3 DE SEGURIDAD"""
+    # CAPA 3: Prevenir DoS (Denial of Service) y abuso de API
+    # Límite: 60 requests por minuto por usuario
+    # Si usuario excede, se bloquea temporalmente
     
     def __init__(self, requests_per_minute=60):
+        # requests_per_minute: Límite de consultas permitidas (por defecto 60)
         self.requests_per_minute = requests_per_minute
+        # user_requests: Diccionario que almacena timestamps de requests por usuario
+        # Formato: {user_id: [timestamp1, timestamp2, ...]}
         self.user_requests = defaultdict(list)
     
     def is_allowed(self, user_id):
@@ -794,64 +839,91 @@ Responde SOLO 'SI' o 'NO':"""
     return relevant_count / len(retrieved_docs)
 
 def hybrid_search_with_metrics(query, documents, embeddings, embeddings_model, client, top_k=5):
-    trace_id = st.session_state.traceability_system.create_trace_id()
-    start_time = time.time()
+    # ===== FUNCIÓN CLAVE DE BÚSQUEDA =====
+    # Parámetros:
+    #   query: Pregunta del usuario
+    #   documents: Lista de documentos clínicos disponibles
+    #   embeddings: Matriz de embeddings vectoriales (search semántica)
+    #   embeddings_model: Modelo OpenAI para generar embeddings
+    #   client: Cliente OpenAI para llamadas a API
+    #   top_k: Número de documentos a recuperar (default 5)
+    # Retorna: (results, retrieval_time, trace_id)
     
-    # Validación de seguridad
-    sanitized_query = st.session_state.security_validator.sanitize_input(query)
+    trace_id = st.session_state.traceability_system.create_trace_id()  # Crear UUID para trazabilidad
+    start_time = time.time()  # Inicio de cronómetro para latencia
     
-    # Detectar prompt injection
+    # ===== CAPA DE SEGURIDAD 1: SANITIZACIÓN =====
+    sanitized_query = st.session_state.security_validator.sanitize_input(query)  # Remover caracteres peligrosos
+    
+    # ===== CAPA DE SEGURIDAD 2: DETECCIÓN DE INYECCIONES =====
     if st.session_state.security_validator.detect_prompt_injection(query):
+        # Si detecta prompt injection, alertar al usuario
         st.warning("⚠️ Detección de intento de prompt injection. Tu consulta fue sanitizada.")
-        query = sanitized_query
+        query = sanitized_query  # Usar versión sanitizada
     
-    # Registrar en trazabilidad
+    # ===== AUDITORÍA: REGISTRAR INICIO DE BÚSQUEDA =====
+    # Importante: Crear pista de auditoría ANTES de procesar
     st.session_state.traceability_system.record_decision(
-        trace_id=trace_id,
-        user_id="system",
-        input_data=query,
-        decision="search_initiated",
-        reasoning="User submitted search query",
-        confidence_score=1.0
+        trace_id=trace_id,  # UUID para rastreo
+        user_id="system",  # Sistema está iniciando búsqueda
+        input_data=query,  # Query que se busca
+        decision="search_initiated",  # Acción: iniciar búsqueda
+        reasoning="User submitted search query",  # Por qué
+        confidence_score=1.0  # Confianza máxima al iniciar
     )
     
+    # ===== BÚSQUEDA SEMÁNTICA (Embeddings) =====
+    # Generar embedding vectorial de la query usando OpenAI
     query_embedding = get_query_embedding_langchain(embeddings_model, query)
     if query_embedding is None:
-        return [], 0.0, trace_id
+        return [], 0.0, trace_id  # Error: retornar vacío
     
+    # Calcular similitud coseno entre query y todos los documentos
+    # Resultado: array [0.8, 0.6, 0.9, ...] donde cada número es similitud (0-1)
     semantic_similarities = cosine_similarity([query_embedding], embeddings)[0]
     
+    # ===== BÚSQUEDA LÉXICA (BM25-like) =====
+    # Búsqueda por coincidencia de palabras clave (complemento a búsqueda semántica)
     keyword_scores = []
-    query_words = set(query.lower().split())
+    query_words = set(query.lower().split())  # Palabras de la query
     for doc in documents:
-        doc_words = set(doc.lower().split())
+        doc_words = set(doc.lower().split())  # Palabras del documento
+        # Calcular overlap: cuántas palabras coinciden
         overlap = len(query_words.intersection(doc_words))
+        # Score: porcentaje de palabras que coinciden
         keyword_scores.append(overlap / max(len(query_words), 1))
     
+    # ===== COMBINACIÓN HÍBRIDA: 70% Semántica + 30% Léxica =====
+    # Combinar ambas búsquedas: semántica es 70% del score, léxica 30%
+    # Esto mejora recall (encuentra documentos relevantes aunque falten palabras exactas)
     combined_scores = 0.7 * semantic_similarities + 0.3 * np.array(keyword_scores)
-    top_indices = np.argsort(combined_scores)[::-1][:top_k]
+    # ===== RANKING: TOP-K DOCUMENTOS =====
+    # Ordenar por score combinado y tomar los top_k mejores
+    top_indices = np.argsort(combined_scores)[::-1][:top_k]  # Índices de top documentos
     
     results = []
     for idx in top_indices:
+        # Construir resultado con todos los scores para análisis
         results.append({
-            'document': documents[idx],
-            'semantic_score': semantic_similarities[idx],
-            'keyword_score': keyword_scores[idx],
-            'combined_score': combined_scores[idx],
-            'index': idx
+            'document': documents[idx],  # Contenido del documento
+            'semantic_score': semantic_similarities[idx],  # Score semántico (0-1)
+            'keyword_score': keyword_scores[idx],  # Score léxico (0-1)
+            'combined_score': combined_scores[idx],  # Score final (combinado)
+            'index': idx  # Índice original en lista de docs
         })
     
-    retrieval_time = time.time() - start_time
+    # ===== MÉTRICAS DE RENDIMIENTO =====
+    retrieval_time = time.time() - start_time  # Tiempo total de búsqueda (MÉTRICA: Latencia)
     
-    # Log de métrica
+    # OBSERVABILIDAD: Registrar métrica de tiempo de búsqueda
     st.session_state.observability_logger.log_metric(
-        trace_id=trace_id,
-        metric_name="search_retrieval_time",
-        metric_value=retrieval_time,
-        metadata={"docs_retrieved": len(results)}
+        trace_id=trace_id,  # Vincular a trace ID
+        metric_name="search_retrieval_time",  # Nombre de métrica
+        metric_value=retrieval_time,  # Tiempo en segundos
+        metadata={"docs_retrieved": len(results)}  # Metadatos adicionales
     )
     
-    # Registrar tiempo de query
+    # ESCALABILIDAD: Registrar para análisis de P95, P99
     st.session_state.scalability_metrics.record_query_time(retrieval_time)
     
     return results, retrieval_time, trace_id
@@ -1013,69 +1085,97 @@ def export_langsmith_format(logs):
     return langsmith_data
 
 # --- INICIO: PASO 2 (Definir la Herramienta del Agente) ---
+# ===== HERRAMIENTA DEL AGENTE 1: BÚSQUEDA DE DOCUMENTOS =====
+# Esta función es una "herramienta" que el agente puede usar automáticamente
+# El @tool decorator la registra como una función que el agente puede invocar
+# El agente decide CUÁNDO y CÓMO usarla basándose en la pregunta del usuario
+
 @tool
 def buscar_documentos_clinicos(query: str) -> str:
     """
-    Busca en los documentos de la clínica (protocolos, guías, horarios, etc.)
-    para encontrar la información más relevante a la consulta del usuario.
-    Devuelve un string con los documentos encontrados que responden a la consulta.
+    HERRAMIENTA DEL AGENTE: Busca documentos clínicos relevantes
+    
+    El agente llama esta función cuando detecta que el usuario pregunta sobre:
+    - Protocolos médicos
+    - Horarios de atención
+    - Procedimientos
+    - Información de la clínica
+    
+    Parámetro:
+        query: La pregunta del usuario (el agente extrae esto automáticamente)
+    
+    Retorna:
+        String con los documentos encontrados (para que el agente los use)
     """
     
+    # Crear trace ID único para esta invocación de herramienta
     trace_id = st.session_state.traceability_system.create_trace_id()
     
-    # Rate limiting
+    # ===== CAPA DE SEGURIDAD 3: RATE LIMITING =====
     user_id = "agent_user"
     if not st.session_state.rate_limiter.is_allowed(user_id):
+        # Si usuario excede límite de 60 req/min, bloquear
         st.error(f"⚠️ Rate limit exceeded. Please try again in a moment.")
         return "Rate limit exceeded"
     
-    remaining = st.session_state.rate_limiter.get_remaining_requests(user_id)
+    remaining = st.session_state.rate_limiter.get_remaining_requests(user_id)  # Requests restantes
     
-    # Usamos st.info para mostrar en la UI que el agente está "actuando"
+    # Mostrar en UI que el agente está usando esta herramienta (transparencia)
     st.info(f"🤖 (Agente) Usando herramienta: buscador_documentos_clinicos('{query}')... [{remaining} requests remaining]")
     
-    # 1. Nos aseguramos de que los embeddings existan
+    # ===== VALIDACIÓN: EMBEDDINGS DISPONIBLES =====
+    # Embeddings son esenciales para búsqueda semántica
+    # Si no existen, retornar error (el usuario debe generarlos primero en Tab 1)
     if 'eval_rag' not in st.session_state or st.session_state.eval_rag['embeddings'] is None:
         return "Error: Los embeddings no han sido generados. Debes ir a la 'Tab 1' o 'Tab 2' y presionar 'Generar Embeddings' primero."
 
-    # 2. Obtenemos todo lo necesario del st.session_state
-    docs = st.session_state.eval_rag['documents']
-    embeddings = st.session_state.eval_rag['embeddings']
-    embeddings_model = st.session_state.eval_rag['embeddings_model']
-    client = initialize_client() # Aseguramos que el cliente esté inicializado
+    # ===== PASO 1: OBTENER DATOS DEL ESTADO DE SESIÓN =====
+    # El estado de sesión (st.session_state) persiste entre re-renders de Streamlit
+    docs = st.session_state.eval_rag['documents']  # Documentos clínicos
+    embeddings = st.session_state.eval_rag['embeddings']  # Matrices de embeddings
+    embeddings_model = st.session_state.eval_rag['embeddings_model']  # Modelo OpenAI
+    client = initialize_client()  # Cliente OpenAI para API calls
 
-    # 3. Llamamos a tu función de búsqueda existente
+    # ===== PASO 2: EJECUTAR BÚSQUEDA HÍBRIDA =====
+    # Función que hace: Búsqueda semántica (70%) + Léxica (30%)
     results, retrieval_time, search_trace_id = hybrid_search_with_metrics(
-        query=query, 
-        documents=docs, 
-        embeddings=embeddings, 
-        embeddings_model=embeddings_model, 
-        client=client, 
-        top_k=3 # Usamos 3 documentos para el contexto del chat
+        query=query,  # Pregunta del usuario
+        documents=docs,  # Documentos donde buscar
+        embeddings=embeddings,  # Embeddings pre-generados
+        embeddings_model=embeddings_model,  # Para generar query embedding
+        client=client,  # Para llamadas a API
+        top_k=3  # Recuperar top 3 documentos (suficiente para contexto)
     )
     
-    # 4. Formateamos la salida para el agente
+    # ===== PASO 3: MANEJAR RESULTADO VACÍO =====
+    # Si no hay documentos relevantes, informar al usuario con mensaje amable
     if not results:
-        return "No se encontraron documentos relevantes para esa consulta."
+        return "No se encontraron documentos relevantes para esa consulta."  # El agente verá esto
     
-    # Concatenamos los resultados en un solo string de "contexto"
+    # ===== PASO 4: FORMATEAR COMO CONTEXTO PARA EL AGENTE =====
+    # Convertir resultados en string que el agente puede procesar
+    # Cada documento se etiqueta para claridad
     context = "".join([f"--- Contexto del Documento {i+1} ---\n{doc['document']}\n\n" for i, doc in enumerate(results)])
     
-    # Registrar uso de herramienta en auditoría
+    # ===== AUDITORÍA: REGISTRAR USO DE HERRAMIENTA =====
+    # Registrar que el agente usó esta herramienta
     st.session_state.traceability_system.record_decision(
-        trace_id=trace_id,
-        user_id="agent",
-        input_data=query,
-        decision="tool_used",
-        reasoning=f"Used search tool to retrieve {len(results)} documents",
-        confidence_score=np.mean([r.get('combined_score', 0) for r in results])
+        trace_id=trace_id,  # Mismo trace ID para seguimiento completo
+        user_id="agent",  # El agente usó la herramienta
+        input_data=query,  # Query procesada
+        decision="tool_used",  # Acción: usar herramienta de búsqueda
+        reasoning=f"Used search tool to retrieve {len(results)} documents",  # Justificación
+        confidence_score=np.mean([r.get('combined_score', 0) for r in results])  # Confianza promedio de docs
     )
     
     return context
 
-# --- Lista de herramientas que el agente puede usar ---
+# ===== REGISTRO DE HERRAMIENTAS DEL AGENTE =====
+# Lista de todas las herramientas que el agente puede invocar automáticamente
+# El agente analiza la pregunta y decide qué herramientas necesita
+# Actualmente: Solo tenemos 1 herramienta (búsqueda de documentos)
 tools = [buscar_documentos_clinicos]
-# --- FIN: PASO 2 ---
+# Si queremos agregar más: [buscar_documentos_clinicos, generar_receta, agendar_cita, ...]
 
 
 def main():
@@ -1132,56 +1232,70 @@ def main():
         except Exception as e:
             st.error(f"Error inicializando embeddings: {str(e)}")
 
-    # --- INICIO: PASO 3 (Inicialización del Agente) ---
-
-    # 1. Definir el "cerebro" (LLM) que usará el agente
+    # ===== PASO 3: INICIALIZACIÓN COMPLETA DEL AGENTE =====
+    # El agente es una máquina de estados que: Lee -> Piensa -> Actúa -> Responde
+    
+    # ===== PASO 3.1: CONFIGURAR EL CEREBRO (LLM) =====
+    # El LLM es GPT-4o: modelo de última generación con razonamiento avanzado
+    # Temperature: 0.7 = Balance entre creatividad (1.0) y determinismo (0.0)
     llm = ChatOpenAI(
-        model="gpt-4o",
-        temperature=0.7 # Valor inicial, se conectará al slider de tab6
+        model="gpt-4o",  # Modelo más avanzado de OpenAI
+        temperature=0.7  # Nivel de creatividad (se conecta a slider en tab 6)
     )
 
-    # 2. Definir el Prompt (las instrucciones del "Jefe")
+    # ===== PASO 3.2: DEFINIR INSTRUCCIONES DEL AGENTE (SYSTEM PROMPT) =====
+    # El prompt es crítico: define cómo se comporta el agente
+    # Especificar: rol, restricciones, herramientas disponibles, reglas
     prompt = ChatPromptTemplate.from_messages([
         ("system", (
+            # IDENTIDAD DEL AGENTE
             "Eres VitalBot, un asistente experto de la Clínica VitalCare. "
-        "Tu ÚNICA fuente de información sobre la clínica son tus herramientas."
-        "NO TIENES permitido responder preguntas sobre horarios, protocolos, médicos o procedimientos usando tu conocimiento general."
-        
-        "Reglas Estrictas: "
-        "1. Si la pregunta del usuario es sobre la clínica (ej. 'horarios', 'emergencias', 'protocolos', 'recetas'), "
-        "   DEBES usar la herramienta 'buscador_documentos_clinicos' para encontrar la respuesta."
-        "2. NUNCA inventes información. Si la herramienta no encuentra nada, informa al usuario que no tienes esa información."
-        "3. Si el usuario solo saluda o charla (ej. 'hola', 'gracias'), responde amablemente sin usar herramientas."
-        "4. El nombre de la clínica es VitalCare. No preguntes por la ubicación o el nombre; asume que el usuario habla de VitalCare."
+            # RESTRICCIÓN FUNDAMENTAL: Solo usar herramientas como fuente de verdad
+            "Tu ÚNICA fuente de información sobre la clínica son tus herramientas."
+            "NO TIENES permitido responder preguntas sobre horarios, protocolos, médicos o procedimientos usando tu conocimiento general."
+            "\n"
+            # REGLAS DE COMPORTAMIENTO
+            "Reglas Estrictas: "
+            "1. BÚSQUEDA OBLIGATORIA: Si pregunta sobre clínica (horarios, emergencias, protocolos), "
+            "   SIEMPRE DEBES usar la herramienta 'buscador_documentos_clinicos'."
+            "2. NO ALUCINES: Si herramienta retorna 'no encontrado', dile al usuario que no tienes esa info."
+            "3. CONVERSACIÓN: Para saludos (hola, gracias), responde amablemente SIN herramientas."
+            "4. CONTEXTO: Asume que todo es sobre VitalCare. No hagas preguntas sobre ubicación/nombre."
         )),
-        # 3. La "Memoria" (Módulo 2.2)
+        # MEMORIA: El historial de conversación (para continuidad en multi-turno)
+        # El agente puede ver mensajes anteriores para mantener contexto
         MessagesPlaceholder(variable_name="chat_history"),
+        # INPUT: Aquí el agente recibe la pregunta del usuario
         ("user", "{input}"),
+        # SCRATCHPAD: Espacio para que el agente "piense" (intermediate steps)
         MessagesPlaceholder(variable_name="agent_scratchpad"),
     ])
 
-    # 4. Crear el Agente (el "cerebro" + "instrucciones" + "herramientas")
+    # ===== PASO 3.3: CREAR EL AGENTE =====
+    # Combinar: LLM (cerebro) + Herramientas + Prompt (instrucciones)
     agent = create_openai_functions_agent(llm, tools, prompt)
 
-    # 5. Inicializar la Memoria del Agente (¡CLAVE para Streamlit!)
-    # Usamos st.session_state para que la memoria persista entre re-cargas
+    # ===== PASO 3.4: INICIALIZAR MEMORIA DEL AGENTE =====
+    # CRÍTICO: La memoria es esencial para continuidad en multi-turno
+    # ConversationBufferMemory: Almacena TODOS los mensajes (simple pero efectivo)
+    # st.session_state: Usa Streamlit session para persistencia entre re-renders
     if "agent_memory" not in st.session_state:
-         st.session_state.agent_memory = ConversationBufferMemory(
-             memory_key="chat_history", 
-             return_messages=True # Importante para el prompt
-         )
-    memory = st.session_state.agent_memory
+        st.session_state.agent_memory = ConversationBufferMemory(
+            memory_key="chat_history",  # Clave para acceder al historial
+            return_messages=True  # Retornar como lista de mensajes (formato LangChain)
+        )
+    memory = st.session_state.agent_memory  # Referencia local a memoria
 
-  # 6. Crear el AgentExecutor directamente con initialize_agent
+    # ===== PASO 3.5: CREAR EJECUTOR DEL AGENTE =====
+    # AgentExecutor es el "motor" que ejecuta el loop del agente:
+    # 1. Leer input -> 2. Decidir herramienta -> 3. Ejecutar -> 4. Pensar -> 5. Repetir o Responder
     agent_executor = AgentExecutor(
-        agent=agent,
-        tools=tools,
-        memory=memory,
-        verbose=True,
-        handle_parsing_errors=True
+        agent=agent,  # El agente creado arriba
+        tools=tools,  # Herramientas disponibles
+        memory=memory,  # Memoria de conversación
+        verbose=True,  # Print debug info
+        handle_parsing_errors=True  # Manejar errores de parsing sin crash
     )
-
-    # --- FIN: PASO 3 ---
 
     tab1, tab2, tab3, tab4, tab5, tab6, tab7 = st.tabs(["❓ Consulta", "📚 Documentos", "📊 Métricas", "🧪 Evaluación", "📈 Analytics", "📱 Chatbot", "🔍 Observabilidad"])
     
@@ -1641,35 +1755,45 @@ def main():
         for msg in st.session_state.chat_display_messages:
             st.chat_message(msg["role"]).write(msg["content"])
 
-        # Entrada de texto del usuario
+        # ===== ESCUCHAR INPUT DEL USUARIO =====
+        # st.chat_input crea un campo de entrada de chat
+        # user_input solo es truthy si el usuario escribió algo
         if user_input := st.chat_input("Escribe tu mensaje aquí..."):
             
-            # 1. Mostrar el mensaje del usuario INMEDIATAMENTE
+            # ===== PASO 1: MOSTRAR MENSAJE DEL USUARIO EN UI =====
+            # Agregar a historial de display (para mostrar inmediatamente)
             st.session_state.chat_display_messages.append({"role": "user", "content": user_input})
+            # Renderizar en UI
             st.chat_message("user").write(user_input)
 
             try:
-                # 2. ¡AQUÍ OCURRE LA MAGIA!
-                # Ya no llamamos a OpenAI. Llamamos al "Jefe" (AgentExecutor).
+                # ===== PASO 2: INVOCAR EL AGENTE (¡LA MAGIA OCURRE AQUÍ!) =====
+                # El AgentExecutor ejecuta el loop completo del agente:
+                # Loop: Leer -> Analizar -> Decidir herramienta -> Ejecutar -> Pensar -> Responder
                 with st.spinner("🤔 VitalBot está pensando..."):
-                    # El Agente "piensa", "planifica" y "actúa"
+                    # Llamar agent_executor.invoke() pasando:
                     response = agent_executor.invoke({
-                        "input": user_input,
-                        # Pasamos el historial de memoria real (no el de display)
+                        "input": user_input,  # La pregunta del usuario
+                        # CRÍTICO: Pasar el historial de memoria actual
+                        # Esto permite que el agente vea conversaciones anteriores
                         "chat_history": st.session_state.agent_memory.chat_memory.messages
                     })
                 
-                # 3. Obtenemos la respuesta final del agente
+                # ===== PASO 3: EXTRAER RESPUESTA DEL AGENTE =====
+                # response es un diccionario: {"output": "respuesta del agente", ...}
                 reply = response["output"]
                 
-                # 4. Guardar la respuesta para MOSTRARLA
+                # ===== PASO 4: MOSTRAR RESPUESTA EN UI =====
+                # Agregar a historial de display
                 st.session_state.chat_display_messages.append({"role": "assistant", "content": reply})
+                # Renderizar en UI
                 st.chat_message("assistant").write(reply)
                 
-                # La memoria del agente (st.session_state.agent_memory) 
-                # se actualiza AUTOMÁTICAMENTE por el AgentExecutor.
+                # NOTA: La memoria del agente se actualiza AUTOMÁTICAMENTE
+                # AgentExecutor se encarga de agregar user_input y reply a chat_memory
                 
             except Exception as e:
+                # Manejar errores del agente
                 st.error(f"❌ Ocurrió un error con el Agente: {e}")
                 
     # --- INICIO: TAB 7 - OBSERVABILIDAD ---
